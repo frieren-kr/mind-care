@@ -15,6 +15,9 @@ ENV EXPO_PUBLIC_API_BASE_URL=$EXPO_PUBLIC_API_BASE_URL \
     EXPO_PUBLIC_DEV_USER_ID=$EXPO_PUBLIC_DEV_USER_ID
 # app.json web.output = "static" → dist/ 에 경로별 .html이 나온다
 RUN npx expo export --platform web
+# nginx gzip_static용 .gz를 미리 만든다 (글꼴 ttf·otf도 30~60% 줄어든다). png는 이미 압축돼 있어 뺀다
+RUN find dist -type f \( -name '*.html' -o -name '*.js' -o -name '*.css' -o -name '*.json' -o -name '*.ico' \
+    -o -name '*.ttf' -o -name '*.otf' \) -exec gzip -9 -k {} +
 
 FROM nginx:1.27-alpine
 COPY --from=build /app/dist /usr/share/nginx/html

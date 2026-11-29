@@ -7,7 +7,12 @@ auth_basic_user_file /etc/nginx/htpasswd;
 
 root /usr/share/nginx/html;
 
+# web.Dockerfile이 미리 만든 .gz를 준다 (요청마다 압축하지 않는다). /api/ 응답은 압축하지 않는다.
+gzip_static on;
+gzip_vary on;
+
 location / {
+    add_header Cache-Control "no-cache";   # 매번 바뀌었는지 확인한다 (안 바뀌었으면 304)
     # expo static 출력: /feed → feed.html. 없는 경로·동적 경로는 index.html로 → 앱이 라우팅
     try_files $uri $uri.html $uri/ /index.html;
 }
@@ -16,17 +21,21 @@ location / {
 # 파일이 없으면 404: index.html로 넘기면 화면이 인증 없이 나간다. frontend/public에 아이콘을 더하면 여기도 더한다.
 location ~ ^/(manifest\.json|apple-touch-icon\.png|favicon\.ico|icon-192\.png|icon-512\.png|icon-maskable-512\.png)$ {
     auth_basic off;
+    add_header Cache-Control "no-cache";
     try_files $uri =404;
 }
 
 # /paper/123 → 미리 만들어진 paper/[id].html
 location ~ ^/paper/[^/]+/?$ {
+    add_header Cache-Control "no-cache";
     try_files "/paper/[id].html" /index.html;
 }
 
-location /_expo/ {
-    expires 1y;
-    add_header Cache-Control "public, immutable";
+# 이름에 해시(32자)가 붙은 JS·CSS·글꼴·이미지: 내용이 바뀌면 이름도 바뀌므로 1년 동안 다시 묻지 않는다.
+# 파일이 없으면 404: index.html로 넘기면 HTML이 글꼴·JS 자리에 1년 동안 캐시된다.
+location ~ "^/(_expo/static|assets)/.+[.-][0-9a-f]{32}(@[0-9]x)?\.[a-z0-9]+$" {
+    add_header Cache-Control "public, max-age=31536000, immutable";
+    try_files $uri =404;
 }
 
 # Swagger·API 목록은 밖에 보이지 않는다 (서버에서 SSH 터널로 127.0.0.1:8000/docs)

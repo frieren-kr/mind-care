@@ -9,7 +9,7 @@ EC2 한 대(Ubuntu 24.04, t3.medium 메모리 4GB + 스왑 4GB, Docker 설치됨
 | `backend/Dockerfile` | 백엔드 이미지 (python 3.12-slim, torch **CPU 전용** 2.14.1 — 로컬 `.venv`와 같은 버전) |
 | `backend/.dockerignore` | `.env`·덤프·로그·캐시가 이미지에 들어가지 않게 |
 | `deploy/docker-compose.prod.yml` | 서버용 compose. db(127.0.0.1:5432) + backend(127.0.0.1:8000) + web(80, 127.0.0.1:8443) |
-| `deploy/web.Dockerfile` (+ `.dockerignore`) | 프론트 웹 빌드(`expo export`) → nginx 이미지 |
+| `deploy/web.Dockerfile` (+ `.dockerignore`) | 프론트 웹 빌드(`expo export`) + `.gz` 미리 만들기 → nginx 이미지 |
 | `deploy/nginx-app.inc` | web nginx의 앱 부분: `/` 정적 파일(기본 인증, 홈 화면용 manifest·아이콘만 인증 없음), `/api/` → backend(기본 인증 없음, 로그인 토큰으로 보호 → 10번) |
 | `deploy/nginx.conf` / `deploy/nginx.https.conf` | web nginx 1단계(HTTP 80) / 2단계(HTTPS 8443 + 80은 https로 이동). 고르는 법 → 11번 |
 | `deploy/host-nginx/mindcare-stream.conf` | 서버 본체 nginx(stream): 443을 SSH·HTTPS로 나눈다 → 11번 |
@@ -232,7 +232,10 @@ curl -s -o /dev/null -w "%{http_code}
 - **`deploy/nginx*.conf`·`nginx-app.inc`만 바뀌었을 때**: 볼륨으로 붙어 있어 빌드 없이 `$DC restart web`.
   (`backend/.env`의 `WEB_NGINX_CONF`를 바꿨을 때는 붙이는 파일이 바뀌므로 `$DC up -d web` → 11번)
 - **비밀번호 변경**: `htpasswd` 파일을 다시 만들고 `$DC restart web`.
-- 브라우저가 옛 화면을 보이면 강력 새로고침(Ctrl+Shift+R). JS·CSS 파일은 이름에 해시가 붙어 캐시 문제는 거의 없다.
+- 브라우저가 옛 화면을 보이면 강력 새로고침(Ctrl+Shift+R). 해시가 붙은 JS·CSS·글꼴은 1년 캐시(`immutable`)하고,
+  HTML·manifest는 `no-cache`(매번 확인)라 배포하면 바로 새 화면이 나온다.
+- **gzip**: nginx는 이미지에 들어 있는 `.gz`를 그대로 준다(`gzip_static`). `nginx-app.inc`만 바꾸고 이미지를 다시 빌드하지 않으면
+  `.gz`가 없어 압축되지 않는다 (화면은 나온다). 처음 한 번은 `$DC up -d --build web` 후 `$DC restart web`.
 
 ### 8-5. Swagger(`/docs`)는 공개하지 않는다
 

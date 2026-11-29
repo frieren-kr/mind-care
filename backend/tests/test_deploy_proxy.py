@@ -90,6 +90,28 @@ class DeployConfigTests(unittest.TestCase):
         for path in ("/", "/index.html", "/feed", "/manifest.json/x", "/x/manifest.json", "/icon-192xpng", "/_expo/x.js"):
             self.assertIsNone(re.search(pattern, path), path)
 
+    def test_static_files_are_precompressed_and_cached(self):
+        conf = (DEPLOY / "nginx-app.inc").read_text(encoding="utf-8")
+        dockerfile = (DEPLOY / "web.Dockerfile").read_text(encoding="utf-8")
+        self.assertRegex(conf, r"(?m)^gzip_static on;")
+        self.assertRegex(dockerfile, r"find dist[\s\S]+gzip -9 -k")  # 없으면 gzip_static이 줄 .gz가 없다
+        blocks = dict(re.findall(r"^location ([^{]+|~ \".*\") \{\n(.*?)^\}", conf, re.S | re.M))
+        hashed, body = next((loc, b) for loc, b in blocks.items() if "immutable" in b)
+        self.assertEqual(sum("immutable" in b for b in blocks.values()), 1)
+        self.assertIn("max-age=31536000", body)
+        self.assertNotIn("auth_basic", body)  # 기본 인증은 그대로 걸린다
+        self.assertIn("try_files $uri =404;", body)  # HTML이 JS·글꼴 자리에 1년 캐시되지 않게
+        pattern, h = hashed[2:].strip('"'), "0123456789abcdef" * 2
+        for path in (f"/_expo/static/js/web/entry-{h}.js", f"/_expo/static/css/global-{h}.css",
+                     f"/assets/assets/fonts/Pretendard-Bold.{h}.otf", f"/assets/x/clear-icon.{h}@4x.png"):
+            self.assertIsNotNone(re.search(pattern, path), path)
+        for path in ("/", "/index.html", "/manifest.json", "/apple-touch-icon.png", "/_expo/.routes.json", "/assets/a.png"):
+            self.assertIsNone(re.search(pattern, path), path)
+        # 화면 HTML·manifest는 매번 확인한다
+        for loc, b in blocks.items():
+            if "index.html" in b or "manifest" in loc:
+                self.assertIn('add_header Cache-Control "no-cache";', b, loc)
+
     def test_https_settings_match(self):
         compose = (DEPLOY / "docker-compose.prod.yml").read_text(encoding="utf-8")
         https = (DEPLOY / "nginx.https.conf").read_text(encoding="utf-8")
