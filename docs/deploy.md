@@ -10,7 +10,7 @@ EC2 한 대(Ubuntu 24.04, t3.medium 메모리 4GB + 스왑 4GB, Docker 설치됨
 | `backend/.dockerignore` | `.env`·덤프·로그·캐시가 이미지에 들어가지 않게 |
 | `deploy/docker-compose.prod.yml` | 서버용 compose. db(127.0.0.1:5432) + backend(127.0.0.1:8000) + web(80, 127.0.0.1:8443) |
 | `deploy/web.Dockerfile` (+ `.dockerignore`) | 프론트 웹 빌드(`expo export`) → nginx 이미지 |
-| `deploy/nginx-app.inc` | web nginx의 앱 부분: `/` 정적 파일(기본 인증), `/api/` → backend(기본 인증 없음, 로그인 토큰으로 보호 → 10번) |
+| `deploy/nginx-app.inc` | web nginx의 앱 부분: `/` 정적 파일(기본 인증, 홈 화면용 manifest·아이콘만 인증 없음), `/api/` → backend(기본 인증 없음, 로그인 토큰으로 보호 → 10번) |
 | `deploy/nginx.conf` / `deploy/nginx.https.conf` | web nginx 1단계(HTTP 80) / 2단계(HTTPS 8443 + 80은 https로 이동). 고르는 법 → 11번 |
 | `deploy/host-nginx/mindcare-stream.conf` | 서버 본체 nginx(stream): 443을 SSH·HTTPS로 나눈다 → 11번 |
 | `deploy/certbot-deploy-hook.sh` | 인증서가 갱신되면 web nginx reload → 11번 |

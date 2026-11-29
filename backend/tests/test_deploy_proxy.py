@@ -6,6 +6,7 @@
 실행 (backend/ 에서):  python -m unittest tests.test_deploy_proxy
 """
 import ipaddress
+import json
 import re
 import unittest
 from pathlib import Path
@@ -70,6 +71,24 @@ class DeployConfigTests(unittest.TestCase):
         self.assertIn("auth_basic off;", api)
         self.assertRegex(api, r"proxy_set_header X-Forwarded-For \$remote_addr;")
         self.assertNotIn("Authorization", re.sub(r"#.*", "", api))  # 지우면 Bearer 토큰이 백엔드에 안 간다
+
+    def test_only_home_screen_files_skip_basic_auth(self):
+        conf = (DEPLOY / "nginx-app.inc").read_text(encoding="utf-8")
+        blocks = re.findall(r"^location ([^{]+) \{(.*?)^\}", conf, re.S | re.M)
+        self.assertEqual([loc for loc, body in blocks if "auth_basic off;" in body and loc != "/api/"],
+                         [loc for loc, _ in blocks if "manifest" in loc])
+        pattern, body = next((loc[2:], body) for loc, body in blocks if "manifest" in loc)
+        self.assertIn("try_files $uri =404;", body)  # index.html로 넘기면 화면이 인증 없이 나간다
+        # frontend/public의 manifest·아이콘과 expo가 만드는 favicon.ico만 열린다
+        public = DEPLOY.parent / "frontend" / "public"
+        icons = [i["src"] for i in json.loads((public / "manifest.json").read_text(encoding="utf-8"))["icons"]]
+        html = (DEPLOY.parent / "frontend" / "src" / "app" / "+html.tsx").read_text(encoding="utf-8")
+        links = re.findall(r'<link rel="(?:manifest|apple-touch-icon)" href="([^"]+)"', html)
+        self.assertEqual(len(links), 2)
+        opened = {"/" + name.replace("\\", "") for name in re.search(r"\((.*)\)", pattern).group(1).split("|")}
+        self.assertEqual(opened, {*icons, *links, "/favicon.ico"})
+        for path in ("/", "/index.html", "/feed", "/manifest.json/x", "/x/manifest.json", "/icon-192xpng", "/_expo/x.js"):
+            self.assertIsNone(re.search(pattern, path), path)
 
     def test_https_settings_match(self):
         compose = (DEPLOY / "docker-compose.prod.yml").read_text(encoding="utf-8")

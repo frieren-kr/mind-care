@@ -12,6 +12,13 @@ location / {
     try_files $uri $uri.html $uri/ /index.html;
 }
 
+# "홈 화면에 추가"용 manifest·아이콘만 기본 인증 없이 준다 (iOS가 인증 없이 가져가서 401이면 아이콘이 안 나온다).
+# 파일이 없으면 404: index.html로 넘기면 화면이 인증 없이 나간다. frontend/public에 아이콘을 더하면 여기도 더한다.
+location ~ ^/(manifest\.json|apple-touch-icon\.png|favicon\.ico|icon-192\.png|icon-512\.png|icon-maskable-512\.png)$ {
+    auth_basic off;
+    try_files $uri =404;
+}
+
 # /paper/123 → 미리 만들어진 paper/[id].html
 location ~ ^/paper/[^/]+/?$ {
     try_files "/paper/[id].html" /index.html;
