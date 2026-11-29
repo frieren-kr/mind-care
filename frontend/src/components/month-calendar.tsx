@@ -19,7 +19,7 @@ export function addMonths(date: Date, n: number): Date {
 }
 
 /**
- * 한 달 달력. 기록이 있는 날은 아래 점, 오늘은 굵게 + 밑줄, 고른 날은 먹색 네모.
+ * 한 달 달력. 기록이 있는 날은 아래 점, 칠한 날(filled, 예: 약 챙긴 날)은 칸 배경색, 오늘은 굵게 + 밑줄, 고른 날은 먹색 네모.
  * 고를 수 없는 날(미래 등)은 흐리게. 일요일 숫자는 적갈색 (신문 달력처럼)
  * 위의 '2026년 11월 ▾'를 누르면 연도·월을 바로 고르는 칸이 펼쳐진다 (‹ ›는 한 달씩)
  */
@@ -27,6 +27,7 @@ export function MonthCalendar({
   month,
   selected,
   marked,
+  filled = {},
   onSelect,
   onChangeMonth,
   canSelect,
@@ -39,6 +40,8 @@ export function MonthCalendar({
   selected: string;
   /** 기록이 있는 날 'YYYY-MM-DD' → 건수 */
   marked: Record<string, number>;
+  /** 칸 배경을 칠할 날 'YYYY-MM-DD' (점과 따로, 둘 다 표시될 수 있다) */
+  filled?: Record<string, boolean>;
   onSelect: (day: string) => void;
   onChangeMonth: (month: Date) => void;
   canSelect: (day: string) => boolean;
@@ -167,12 +170,13 @@ export function MonthCalendar({
             const isToday = day === today;
             const enabled = canSelect(day);
             const count = marked[day] ?? 0;
+            const isFilled = !!filled[day];
             const dayNum = Number(day.slice(8));
             return (
               <Pressable
                 key={day}
                 accessibilityRole="button"
-                accessibilityLabel={`${m + 1}월 ${dayNum}일${isToday ? ' 오늘' : ''}${count ? `, 기록 ${count}건` : ''}`}
+                accessibilityLabel={`${m + 1}월 ${dayNum}일${isToday ? ' 오늘' : ''}${isFilled ? ', 약 챙김' : ''}${count ? `, 기록 ${count}건` : ''}`}
                 accessibilityState={{ selected: isSelected, disabled: !enabled }}
                 disabled={!enabled}
                 onPress={() => onSelect(day)}
@@ -182,6 +186,7 @@ export function MonthCalendar({
                     style={[
                       styles.dayBox,
                       isSelected && { backgroundColor: theme.primary },
+                      !isSelected && isFilled && { backgroundColor: theme.highlight },
                       !isSelected && pressed && { backgroundColor: theme.backgroundSelected },
                     ]}>
                     <ThemedText

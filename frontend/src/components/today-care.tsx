@@ -6,6 +6,7 @@ import { createCareLog, currentUserId, getCareLogs } from '@/api';
 import { toApiError } from '@/api/client';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Chip, SectionLabel } from '@/components/ui';
+import { MEDS_LOG_PREFIX } from '@/constants/care';
 import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useApi } from '@/hooks/use-api';
 import { useTheme } from '@/hooks/use-theme';
@@ -15,7 +16,7 @@ import { daysFromToday, formatDate, isoDate } from '@/utils/date';
 /** 앱 자가점검(KDSQ-C)을 다시 권하는 간격. 1년 전과 비교하는 설문이라 자주 할 필요는 없다 */
 const SELF_CHECK_EVERY_DAYS = 30;
 /** 복약 확인을 돌봄 기록으로 남길 때 앞에 붙이는 말. 오늘 이 말로 시작하는 기록이 있으면 '챙김'으로 본다 */
-const MEDS_PREFIX = '복약 확인:';
+const MEDS_PREFIX = MEDS_LOG_PREFIX;
 
 type Mission = {
   key: string;
@@ -212,7 +213,7 @@ export function TodayCare({ patients }: { patients: PatientContext[] }) {
 
   return (
     <View style={styles.section}>
-      <SectionLabel>오늘의 돌봄</SectionLabel>
+      <SectionLabel size="large">오늘의 돌봄</SectionLabel>
       {patients.length === 0 ? (
         <ThemedText themeColor="textSecondary">내 정보에서 돌보는 분을 추가하면 오늘 할 일을 알려 드려요.</ThemedText>
       ) : null}

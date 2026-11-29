@@ -1,4 +1,5 @@
-import { useCallback, useState } from 'react';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { createCareLog, currentUserId, getCareLogs, getUserProfile } from '@/api';
@@ -6,7 +7,8 @@ import { toApiError } from '@/api/client';
 import { MonthCalendar, monthStart } from '@/components/month-calendar';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, Disclaimer, ErrorView, LoadingView, Screen, SectionLabel, TextField } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { MEDS_LOG_PREFIX } from '@/constants/care';
+import { Radius, Spacing } from '@/constants/theme';
 import { useApi } from '@/hooks/use-api';
 import { useTheme } from '@/hooks/use-theme';
 import type { CareLog, CareMood } from '@/types';
@@ -67,6 +69,27 @@ function LogEntry({ log }: { log: CareLog }) {
         ) : null}
       </View>
       <ThemedText>{log.content}</ThemedText>
+    </View>
+  );
+}
+
+/** 달력 아래 표시 설명: ■ 약 챙긴 날 · ● 기록 있는 날 */
+function CalendarLegend() {
+  const theme = useTheme();
+  return (
+    <View style={styles.legend}>
+      <View style={styles.legendItem}>
+        <View style={[styles.legendBox, { backgroundColor: theme.highlight }]} />
+        <ThemedText type="small" themeColor="textSecondary">
+          약 챙긴 날
+        </ThemedText>
+      </View>
+      <View style={styles.legendItem}>
+        <View style={[styles.legendDot, { backgroundColor: theme.accent }]} />
+        <ThemedText type="small" themeColor="textSecondary">
+          기록 있는 날
+        </ThemedText>
+      </View>
     </View>
   );
 }
@@ -160,13 +183,33 @@ function PatientCareLogs({ patientId }: { patientId: string }) {
     [patientId, start, end],
   );
   const logs = useApi(loadLogs);
+  // 탭이라 화면이 남아 있으므로, 다른 곳(홈 '챙겨 드렸어요' 등)에서 기록한 뒤 돌아오면 다시 불러온다
+  const firstFocus = useRef(true);
+  const { reload } = logs;
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      reload();
+    }, [reload]),
+  );
 
   const byDay: Record<string, CareLog[]> = {};
   for (const log of logs.data?.items ?? []) {
     const day = isoDate(new Date(log.logged_at));
     (byDay[day] ??= []).push(log);
   }
-  const marked = Object.fromEntries(Object.entries(byDay).map(([d, l]) => [d, l.length]));
+  // 약 챙긴 날('챙겨 드렸어요' 기록)은 칸 배경색, 그 밖의 기록은 점 (11/23 주현 님)
+  const isMeds = (log: CareLog) => !!log.content?.startsWith(MEDS_LOG_PREFIX);
+  const marked: Record<string, number> = {};
+  const filled: Record<string, boolean> = {};
+  for (const [d, list] of Object.entries(byDay)) {
+    const others = list.filter((l) => !isMeds(l)).length;
+    if (others) marked[d] = others;
+    if (others < list.length) filled[d] = true;
+  }
   // 목록은 그날 안에서 시간 순서대로
   const dayLogs = [...(byDay[selected] ?? [])].sort((a, b) => a.logged_at.localeCompare(b.logged_at));
   const writable = -daysFromToday(selected) <= WRITE_MAX_DAYS;
@@ -188,12 +231,14 @@ function PatientCareLogs({ patientId }: { patientId: string }) {
           month={month}
           selected={selected}
           marked={marked}
+          filled={filled}
           onSelect={setSelected}
           onChangeMonth={changeMonth}
           canSelect={(day) => day <= today}
           minMonth={MIN_MONTH}
           maxMonth={monthStart(new Date())}
         />
+        <CalendarLegend />
         {logs.error ? <ErrorView message={logs.error.message} onRetry={() => logs.reload()} /> : null}
       </View>
 
@@ -288,6 +333,26 @@ const styles = StyleSheet.create({
     borderLeftWidth: 2,
     paddingLeft: Spacing.three,
     paddingVertical: Spacing.one,
+  },
+  legend: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: Spacing.four,
+  },
+  legendItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.one,
+  },
+  legendBox: {
+    width: 14,
+    height: 14,
+    borderRadius: Radius.card,
+  },
+  legendDot: {
+    width: 6,
+    height: 6,
+    borderRadius: Radius.pill,
   },
   entryHead: {
     flexDirection: 'row',

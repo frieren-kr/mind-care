@@ -3,8 +3,10 @@ import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import { StyleSheet, Text, View, type ColorValue } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ThemedText } from '@/components/themed-text';
 import { FontFamily, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { todayLabel } from '@/utils/date';
 
 /**
  * 탭 아이콘. 지금 있는 탭은 먹색 알약 바탕 + 흰 아이콘으로 칠해서 다른 탭과 한눈에 구분한다
@@ -32,6 +34,18 @@ function TabLabel({ focused, color, children }: { focused: boolean; color: Color
   );
 }
 
+/** 홈 머리글 오른쪽 날짜: '11월 23일 월요일' */
+function HeaderDate() {
+  return (
+    <ThemedText type="small" themeColor="textSecondary" style={styles.headerDate}>
+      {todayLabel()}
+    </ThemedText>
+  );
+}
+
+/** 머리글 높이 (상태 표시줄 제외) */
+const HEADER_HEIGHT = 52;
+
 export default function TabLayout() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -52,11 +66,12 @@ export default function TabLayout() {
           paddingTop: Spacing.one,
           paddingBottom: Spacing.two + insets.bottom,
         },
-        headerStyle: { backgroundColor: theme.background },
+        // 머리글은 얇게 (기본 64 → 52, 휴대폰 위쪽 상태 표시줄 높이는 따로 더한다) — 화면을 넓게 쓰자는 의견 (11/23 주현 님)
+        headerStyle: { backgroundColor: theme.background, height: HEADER_HEIGHT + insets.top },
         headerShadowVisible: false,
         headerTintColor: theme.text,
         // 화면 이름은 '논문 상세' 같은 다른 화면 머리글과 같은 Pretendard Bold (명조는 기사 제목에만)
-        headerTitleStyle: { fontSize: 20, fontFamily: FontFamily.bold },
+        headerTitleStyle: { fontSize: 18, fontFamily: FontFamily.bold },
         sceneStyle: { backgroundColor: theme.background },
       }}>
       <Tabs.Screen
@@ -64,6 +79,8 @@ export default function TabLayout() {
         options={{
           title: '홈',
           headerTitle: '마인드 케어',
+          // 오늘 날짜는 홈 머리글 오른쪽에 (본문의 날짜 줄·인사말은 뺐다, 11/23 주현 님)
+          headerRight: HeaderDate,
           tabBarIcon: TabIcon({ ios: 'house.fill', android: 'home', web: 'home' }),
         }}
       />
@@ -75,11 +92,13 @@ export default function TabLayout() {
           tabBarIcon: TabIcon({ ios: 'newspaper.fill', android: 'newspaper', web: 'newspaper' }),
         }}
       />
+      {/* 자가점검은 자주 하지 않아 탭에서 빼고 홈 아래 한 줄로 (app/check.tsx), 그 자리에 돌봄 기록 달력 (11/23) */}
       <Tabs.Screen
-        name="check"
+        name="care"
         options={{
-          title: '자가점검',
-          tabBarIcon: TabIcon({ ios: 'brain.head.profile', android: 'psychology', web: 'psychology' }),
+          title: '기록',
+          headerTitle: '돌봄 기록',
+          tabBarIcon: TabIcon({ ios: 'calendar', android: 'calendar_month', web: 'calendar_month' }),
         }}
       />
       <Tabs.Screen
@@ -113,6 +132,9 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  headerDate: {
+    marginRight: Spacing.three,
   },
   label: {
     fontSize: 13,

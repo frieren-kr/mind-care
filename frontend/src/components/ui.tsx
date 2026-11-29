@@ -246,11 +246,12 @@ export function Chip({
 }
 
 /** 섹션 머리말. 신문처럼 적갈색 작은 제목 + 오른쪽으로 이어지는 가는 선 */
-export function SectionLabel({ children }: { children: React.ReactNode }) {
+export function SectionLabel({ children, size = 'default' }: { children: React.ReactNode; size?: 'default' | 'large' }) {
   const theme = useTheme();
   return (
     <View style={styles.sectionLabel} accessibilityRole="header">
-      <ThemedText type="smallBold" themeColor="accent">
+      {/* large: 홈 화면의 큰 구역 제목 (오늘의 돌봄·오늘의 맞춤 연구) */}
+      <ThemedText type={size === 'large' ? 'subtitle' : 'smallBold'} themeColor="accent">
         {children}
       </ThemedText>
       <View style={[styles.sectionLine, { backgroundColor: theme.border }]} />

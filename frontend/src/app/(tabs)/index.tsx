@@ -1,5 +1,5 @@
-import { router, useFocusEffect, type Href } from 'expo-router';
-import { SymbolView, type SymbolViewProps } from 'expo-symbols';
+import { router, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
 import { useCallback, useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -12,70 +12,33 @@ import { DoubleRule, ErrorView, Screen, SectionLabel } from '@/components/ui';
 import { MinTouch, Spacing } from '@/constants/theme';
 import { useApi } from '@/hooks/use-api';
 import { useTheme } from '@/hooks/use-theme';
-import { todayLabel } from '@/utils/date';
 import { feedCaption } from '@/utils/feed';
 
-type Shortcut = {
-  label: string;
-  caption: string;
-  icon: SymbolViewProps['name'];
-  href?: Href;
-};
-
-// 아이콘: iOS는 SF Symbols, Android·웹은 Material Symbols 이름 (탭바와 같다)
-const shortcuts: Shortcut[] = [
-  {
-    label: '자가점검',
-    caption: '15문항 · 5분',
-    icon: { ios: 'brain.head.profile', android: 'psychology', web: 'psychology' },
-    href: '/check',
-  },
-  {
-    label: '챗봇에게 묻기',
-    caption: '논문·지침 근거로 답해요',
-    icon: { ios: 'bubble.left.and.bubble.right', android: 'chat', web: 'chat' },
-    href: '/chat',
-  },
-  {
-    label: '돌봄 기록',
-    caption: '오늘 있었던 일 남기기',
-    icon: { ios: 'list.bullet.rectangle', android: 'edit_note', web: 'edit_note' },
-    href: '/care',
-  },
-  {
-    label: '내 정보',
-    caption: '돌보는 분 관리',
-    icon: { ios: 'person.crop.circle', android: 'person', web: 'person' },
-    href: '/my',
-  },
-];
-
-/** 2×2 바로가기 한 칸. 상자 대신 가는 선으로 나눈다 */
-function ShortcutTile({ item, index }: { item: Shortcut; index: number }) {
+/**
+ * 자가점검 한 줄. 자주 하지 않아 탭에서 빼고 홈 맨 아래에 둔다.
+ * (탭에 있는 기능의 바로가기 4칸은 탭과 겹쳐서 뺐다, 11/23 주현 님)
+ */
+function SelfCheckRow() {
   const theme = useTheme();
-  const left = index % 2 === 0;
-  const top = index < 2;
-  const { href } = item;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${item.label}, ${item.caption}`}
-      accessibilityState={{ disabled: !href }}
-      disabled={!href}
-      onPress={() => href && router.navigate(href)}
+      accessibilityLabel="인지기능 자가점검, 15문항 5분"
+      onPress={() => router.push('/check')}
       style={({ pressed }) => [
-        styles.tile,
-        left ? styles.tileLeft : styles.tileRight,
-        { borderColor: theme.border },
-        left && { borderRightWidth: StyleSheet.hairlineWidth },
-        top && { borderBottomWidth: StyleSheet.hairlineWidth },
+        styles.checkRow,
+        { borderColor: theme.rule },
         pressed && { backgroundColor: theme.backgroundSelected },
-        !href && { opacity: 0.55 },
       ]}>
-      <SymbolView name={item.icon} tintColor={theme.text} size={26} />
-      <ThemedText type="bold">{item.label}</ThemedText>
-      <ThemedText type="small" themeColor="textSecondary">
-        {item.caption}
+      <SymbolView name={{ ios: 'brain.head.profile', android: 'psychology', web: 'psychology' }} tintColor={theme.text} size={26} />
+      <View style={styles.flex}>
+        <ThemedText type="bold">인지기능 자가점검</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          15문항 · 5분 · 한 달에 한 번 권해요
+        </ThemedText>
+      </View>
+      <ThemedText type="bold" aria-hidden>
+        ›
       </ThemedText>
     </Pressable>
   );
@@ -112,27 +75,15 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshing={(profile.loading && me !== null) || (feed.loading && feed.data !== null)} onRefresh={reloadAll}>
-      {/* 신문 1면 머리말: 날짜 + 이중선 */}
-      <View style={styles.masthead}>
-        <ThemedText type="small" themeColor="textSecondary">
-          {todayLabel()}
-        </ThemedText>
-        <DoubleRule />
-      </View>
-
-      <View style={styles.greeting}>
-        <ThemedText type="title">{me ? `안녕하세요, ${me.name}님` : '안녕하세요'}</ThemedText>
-        {count > 0 ? (
-          <ThemedText themeColor="textSecondary">돌보시는 분께 맞춘 새 연구 {count}편이 있어요.</ThemedText>
-        ) : null}
-      </View>
+      {/* 신문 1면 이중선. 날짜는 머리글 오른쪽, 인사말은 뺐다 (11/23) */}
+      <DoubleRule />
       {profile.error ? <ErrorView message={profile.error.message} onRetry={() => profile.reload()} /> : null}
 
       {/* 매일 하는 돌봄이 먼저, 그 아래 맞춤 연구 */}
       {me ? <TodayCare patients={me.patients} /> : null}
 
       <View style={styles.section}>
-        <SectionLabel>오늘의 맞춤 연구</SectionLabel>
+        <SectionLabel size="large">오늘의 맞춤 연구</SectionLabel>
         {feed.data ? (
           <ThemedText type="small" themeColor="textSecondary">
             {feedCaption(feed.data)}
@@ -163,24 +114,17 @@ export default function HomeScreen() {
         ) : null}
       </View>
 
-      <View style={[styles.grid, { borderTopColor: theme.rule }]}>
-        {shortcuts.map((item, index) => (
-          <ShortcutTile key={item.label} item={item} index={index} />
-        ))}
-      </View>
+      <SelfCheckRow />
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  masthead: {
-    gap: Spacing.one,
-  },
-  greeting: {
-    gap: Spacing.one,
-  },
   section: {
     gap: Spacing.two,
+  },
+  flex: {
+    flex: 1,
   },
   moreRow: {
     minHeight: MinTouch,
@@ -190,20 +134,12 @@ const styles = StyleSheet.create({
     borderTopWidth: 1,
     borderBottomWidth: 1,
   },
-  grid: {
+  checkRow: {
+    minHeight: MinTouch + Spacing.four,
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: Spacing.three,
     borderTopWidth: 1,
-  },
-  tile: {
-    width: '50%',
-    gap: Spacing.two,
     paddingVertical: Spacing.three,
-  },
-  tileLeft: {
-    paddingRight: Spacing.three,
-  },
-  tileRight: {
-    paddingLeft: Spacing.three,
   },
 });

@@ -24,7 +24,8 @@ export function PatientPickerButton({ label, onPress, disabled }: { label: strin
       hitSlop={8}
       style={({ pressed }) => [
         styles.button,
-        pressed && { backgroundColor: theme.backgroundSelected },
+        // 눈에 잘 띄게 옅은 강조 바탕 (테두리는 없이, 11/23 주현 님)
+        { backgroundColor: pressed ? theme.backgroundSelected : theme.highlight },
         disabled && { opacity: 0.5 },
       ]}>
       <ThemedText type="smallBold" numberOfLines={1} style={styles.buttonLabel}>
@@ -117,9 +118,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.one,
-    // 테두리 없이 글자만 (머리글 제목 줄에 자연스럽게). 누르는 영역은 높이 36 + hitSlop으로 유지
+    // 테두리 없이 옅은 바탕 + 글자. 누르는 영역은 높이 36 + hitSlop으로 유지
     borderRadius: Radius.card,
-    paddingHorizontal: Spacing.two,
+    paddingHorizontal: Spacing.three,
     marginRight: Spacing.three,
   },
   buttonLabel: {
