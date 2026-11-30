@@ -4,7 +4,8 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
-import { Colors, FontAssets, FontFamily } from '@/constants/theme';
+import { FontAssets, WAIT_FOR_FONTS } from '@/constants/font-assets';
+import { Colors, FontFamily } from '@/constants/theme';
 import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { TextScaleProvider, useTextScale } from '@/hooks/use-text-scale';
 import { ThemeModeProvider, useResolvedColorScheme, useThemeMode } from '@/hooks/use-theme-mode';
@@ -41,8 +42,9 @@ function AppShell() {
   const [fontsLoaded, fontError] = useFonts(FontAssets);
   const { ready: textScaleReady } = useTextScale();
   const { session, ready: authReady } = useAuth();
-  // 글꼴을 못 불러와도(fontError) 시스템 글꼴로 앱은 연다
-  const ready = (fontsLoaded || !!fontError) && textScaleReady && themeModeReady && authReady;
+  // 글꼴을 못 불러와도(fontError) 시스템 글꼴로 앱은 연다. 웹은 글꼴을 기다리지 않는다 (font-assets.web.ts)
+  const fontsReady = !WAIT_FOR_FONTS || fontsLoaded || !!fontError;
+  const ready = fontsReady && textScaleReady && themeModeReady && authReady;
 
   useEffect(() => {
     if (ready) SplashScreen.hideAsync();

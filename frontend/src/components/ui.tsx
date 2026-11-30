@@ -246,15 +246,16 @@ export function Chip({
 }
 
 /** 섹션 머리말. 신문처럼 적갈색 작은 제목 + 오른쪽으로 이어지는 가는 선 */
+/**
+ * 구역 제목 (적갈색 글씨). 예전에는 옆에 가는 선이 있었는데, 선이 많아 화면이 빽빽해서 뺐다 (11/30 주현 님)
+ */
 export function SectionLabel({ children, size = 'default' }: { children: React.ReactNode; size?: 'default' | 'large' }) {
-  const theme = useTheme();
   return (
     <View style={styles.sectionLabel} accessibilityRole="header">
       {/* large: 홈 화면의 큰 구역 제목 (오늘의 돌봄·오늘의 맞춤 연구) */}
       <ThemedText type={size === 'large' ? 'subtitle' : 'smallBold'} themeColor="accent">
         {children}
       </ThemedText>
-      <View style={[styles.sectionLine, { backgroundColor: theme.border }]} />
     </View>
   );
 }
@@ -491,10 +492,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-  },
-  sectionLine: {
-    flex: 1,
-    height: StyleSheet.hairlineWidth,
   },
   chip: {
     minHeight: 40,

@@ -8,7 +8,7 @@ import { PaperCard } from '@/components/paper-card';
 import { SkeletonPaperCard } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
 import { TodayCare } from '@/components/today-care';
-import { DoubleRule, ErrorView, Screen, SectionLabel } from '@/components/ui';
+import { ErrorView, Screen, SectionLabel } from '@/components/ui';
 import { MinTouch, Spacing } from '@/constants/theme';
 import { useApi } from '@/hooks/use-api';
 import { useTheme } from '@/hooks/use-theme';
@@ -75,8 +75,6 @@ export default function HomeScreen() {
 
   return (
     <Screen refreshing={(profile.loading && me !== null) || (feed.loading && feed.data !== null)} onRefresh={reloadAll}>
-      {/* 신문 1면 이중선. 날짜는 머리글 오른쪽, 인사말은 뺐다 (11/23) */}
-      <DoubleRule />
       {profile.error ? <ErrorView message={profile.error.message} onRetry={() => profile.reload()} /> : null}
 
       {/* 매일 하는 돌봄이 먼저, 그 아래 맞춤 연구 */}

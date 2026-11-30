@@ -44,7 +44,8 @@ export const Colors = {
     onPrimary: '#171614',
     border: '#3A362F',
     rule: '#EDE8DE',
-    highlight: '#2C2822',
+    /** 바탕(#171614)과 너무 가까워 약 챙긴 날·질문 대상 버튼이 안 보여서 밝힘 (11/30 주현 님) */
+    highlight: '#3D3428',
     accent: '#E39A6E',
   },
 } as const;
@@ -126,12 +127,7 @@ export const FontFamily = {
   serif: 'NanumMyeongjo-Bold',
 } as const;
 
-export const FontAssets = {
-  [FontFamily.regular]: require('@/assets/fonts/Pretendard-Regular.otf'),
-  [FontFamily.semibold]: require('@/assets/fonts/Pretendard-SemiBold.otf'),
-  [FontFamily.bold]: require('@/assets/fonts/Pretendard-Bold.otf'),
-  [FontFamily.serif]: require('@/assets/fonts/NanumMyeongjo-Bold.ttf'),
-};
+// 글꼴 파일은 constants/font-assets.ts (앱) / font-assets.web.ts (웹, 줄인 woff2)
 
 /** 버튼·탭 등 터치 영역 최소 높이 */
 export const MinTouch = 48;

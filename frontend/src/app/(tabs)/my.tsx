@@ -17,7 +17,7 @@ import { toApiError } from '@/api/client';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Chip, ErrorView, LoadingView, Screen, Select, TextField } from '@/components/ui';
 import { FEATURES } from '@/constants/features';
-import { MinTouch, Spacing } from '@/constants/theme';
+import { MinTouch, Radius, Spacing } from '@/constants/theme';
 import { useApi } from '@/hooks/use-api';
 import { useAuth } from '@/hooks/use-auth';
 import { TEXT_SCALES, useTextScale } from '@/hooks/use-text-scale';
@@ -209,6 +209,24 @@ function PendingVisits({ context }: { context: PatientContext }) {
   );
 }
 
+/** 이름 줄 오른쪽의 작은 버튼 (옅은 강조 바탕, 챗봇 질문 대상 버튼과 같은 모양) */
+function SmallButton({ label, onPress }: { label: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      hitSlop={8}
+      style={({ pressed }) => [
+        styles.smallButton,
+        { backgroundColor: pressed ? theme.backgroundSelected : theme.highlight },
+      ]}>
+      <ThemedText type="smallBold">{label}</ThemedText>
+    </Pressable>
+  );
+}
+
 function PatientCard({ context, index }: { context: PatientContext; index: number }) {
   const { patient, current_medications, upcoming_visits } = context;
   const params = { patientId: patient.id };
@@ -218,7 +236,16 @@ function PatientCard({ context, index }: { context: PatientContext; index: numbe
 
   return (
     <Card>
-      <ThemedText type="subtitle">{patient.name || `환자 ${index + 1}`}</ThemedText>
+      {/* 정보 수정은 이름 줄 오른쪽 끝으로 (버튼 줄을 하나로 줄이려고, 11/30 주현 님) */}
+      <View style={styles.headerRow}>
+        <ThemedText type="subtitle" style={styles.flex}>
+          {patient.name || `환자 ${index + 1}`}
+        </ThemedText>
+        <SmallButton
+          label="정보 수정"
+          onPress={() => router.push({ pathname: '/patient/form', params: { id: patient.id } })}
+        />
+      </View>
       {stage ? <ThemedText themeColor="textSecondary">{stage}</ThemedText> : null}
       {patient.symptoms.length > 0 && (
         <ThemedText>주요 증상: {patient.symptoms.join(', ')}</ThemedText>
@@ -272,11 +299,6 @@ function PatientCard({ context, index }: { context: PatientContext; index: numbe
           <Button label="+ 진료 예약" variant="secondary" onPress={() => router.push({ pathname: '/visit/form', params })} />
         </View>
       </View>
-      <Button
-        label="정보 수정"
-        variant="secondary"
-        onPress={() => router.push({ pathname: '/patient/form', params: { id: patient.id } })}
-      />
     </Card>
   );
 }
@@ -321,7 +343,8 @@ function NameCard({ name, onSaved }: { name: string; onSaved: () => void }) {
 
   if (!editing) {
     return (
-      <Card>
+      // 맨 위 카드라 위쪽 먹색 선은 뺀다 (선이 많아 빽빽하다는 의견, 11/30 주현 님)
+      <Card style={styles.firstCard}>
         <View style={styles.headerRow}>
           <ThemedText type="subtitle" style={styles.flex}>
             {name}님
@@ -334,7 +357,7 @@ function NameCard({ name, onSaved }: { name: string; onSaved: () => void }) {
   }
 
   return (
-    <Card>
+    <Card style={styles.firstCard}>
       <ThemedText type="smallBold">앱에서 부를 이름</ThemedText>
       <TextField
         value={draft}
@@ -497,6 +520,16 @@ export default function MyScreen() {
 }
 
 const styles = StyleSheet.create({
+  firstCard: {
+    borderTopWidth: 0,
+    paddingTop: 0,
+  },
+  smallButton: {
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.card,
+  },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
