@@ -19,6 +19,15 @@ class LoginIn(BaseModel):
         return normalize_email(value)
 
 
+class SignupIn(BaseModel):
+    """POST /auth/signup 본문. 이름·이메일·휴대폰 형식은 user_schemas.UserIn 규칙으로 다시 검사한다."""
+    model_config = ConfigDict(extra="forbid")
+    name: str = Field(min_length=1, max_length=50)
+    email: str = Field(max_length=320)
+    phone_number: str | None = Field(default=None, max_length=20)
+    password: SecretStr = Field(min_length=8, max_length=128)
+
+
 class AuthUser(BaseModel):
     id: UUID
     name: str

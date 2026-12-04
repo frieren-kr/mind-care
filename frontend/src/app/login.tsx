@@ -117,7 +117,7 @@ export default function LoginScreen() {
           <Button label={submitting ? '로그인하는 중…' : '로그인'} onPress={submit} disabled={!canSubmit} />
         </Card>
 
-        {/* 회원가입 API(POST /auth/signup)가 없어 숨김 (constants/features.ts) */}
+        {/* 회원가입 (POST /auth/signup). 다시 숨기려면 constants/features.ts */}
         {FEATURES.signup ? (
           <View style={styles.signup}>
             <ThemedText themeColor="textSecondary">처음 오셨나요?</ThemedText>

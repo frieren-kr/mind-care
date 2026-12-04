@@ -8,7 +8,11 @@
 - `011_authentication.sql`의 `user_credentials`에 인증 정보가 연결된 기존 계정으로 로그인한다.
   사용자·환자 관계는 유지한다. 인증 정보가 없는 계정이나 비활성 계정은 로그인할 수 없다.
 - `POST /auth/login`, `GET /auth/me`, `POST /auth/logout`을 제공한다.
-  `user.id`가 기존 개인화 경로의 `user_id`다. 회원가입·토큰 자동 갱신은 후속 범위다.
+  `user.id`가 기존 개인화 경로의 `user_id`다. 토큰 자동 갱신은 후속 범위다.
+- 회원가입 (12/4, 명석희): `POST /auth/signup` → `auth_functions.create_user_with_credentials()`가 users·user_credentials를
+  한 트랜잭션으로 만들고(비밀번호는 Argon2id 해시만), 바로 로그인 응답을 돌려준다. 이메일 중복은 대소문자·공백을 무시하고 막는다.
+  `password_changed_at`은 앱 서버 시각으로 넣는다 (DB 시계가 조금 빠르면 가입 직후 로그인 세션이 거부되므로).
+  서버에서 막기: `AUTH_SIGNUP_ENABLED=false`. 검증: `python -m unittest tests.test_signup` (실제 DB 전용 스키마, 롤백).
 - `/feed…`, `/recommendations`, 피드 설정 조회·수정은 로그인 및 본인 확인 뒤 실행한다.
   토큰 누락·만료·폐기는 401, 다른 사용자 ID는 403, 본인 경로의 담당 외 환자는 404다.
   아래 기존 404·422 설명은 인증·본인 확인을 통과한 요청 기준이다.

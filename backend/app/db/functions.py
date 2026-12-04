@@ -19,7 +19,9 @@ from psycopg.rows import dict_row
 from app.db.connection import get_connection
 from app.db.user_functions import get_recent_care_logs
 from app.db.auth_functions import (
+    SignupConflict,
     create_auth_session,
+    create_user_with_credentials,
     get_auth_credentials,
     get_auth_session_user,
     revoke_auth_session,

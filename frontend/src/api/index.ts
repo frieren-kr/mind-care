@@ -45,16 +45,15 @@ export async function login(email: string, password: string): Promise<AuthUser> 
   return saveSession(res).user;
 }
 
-/** 회원가입 비밀번호 길이. ★ 백엔드 가입 API가 아직 없어 한슬 님과 확정 필요 (로그인 API는 최대 128자) */
+/** 회원가입 비밀번호 길이 (auth_schemas.SignupIn과 같다) */
 export const PASSWORD_MIN_LENGTH = 8;
 export const PASSWORD_MAX_LENGTH = 128;
 
 export type SignupInput = { name: string; email: string; password: string; phone_number: string | null };
 
 /**
- * 계정 만들기 — POST /auth/signup (본문 SignupInput), 성공하면 로그인 응답(LoginOut)을 받아 바로 로그인한다.
- * ★ 백엔드에 아직 없는 API다 (2026-11-07, 한슬 님께 요청 예정). DB에는 user_functions.create_user()가 있다.
- * 이메일 중복은 409로 제안했다. 만들어지기 전에는 "서버에 아직 이 기능이 없어요" 오류가 난다.
+ * 계정 만들기 — POST /auth/signup (본문 SignupInput, 201). 응답은 로그인과 같아서 받자마자 로그인된다.
+ * 이미 있는 이메일·휴대폰 409, 형식 오류 422, 서버에서 가입을 꺼 두면 403, 시도가 많으면 429.
  */
 export async function signup(data: SignupInput): Promise<AuthUser> {
   const res = await request<LoginResponse>('/auth/signup', { method: 'POST', body: data, auth: false });

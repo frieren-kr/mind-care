@@ -27,7 +27,7 @@ function validate(form: { name: string; email: string; phone: string; password: 
 }
 
 /**
- * 계정 만들기 (POST /auth/signup, ★ 백엔드 API 준비 전). 가입하면 바로 로그인돼 탭 화면으로 넘어간다.
+ * 계정 만들기 (POST /auth/signup). 가입하면 바로 로그인돼 탭 화면으로 넘어간다.
  * 돌보는 분 정보는 가입 뒤 내 정보 > 돌보는 분 추가에서 입력한다.
  */
 export default function SignupScreen() {
