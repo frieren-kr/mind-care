@@ -83,6 +83,7 @@ DB 오류는 전파하며 인증 계층에서 503으로 변환한다. 오류를 
 | `get_turns_for_day(user_id, patient_id, day)` | 그날(KST, **답변 시각** 기준) 완료된 질문·답변 쌍 `ChatTurn` 전부, 시간순. 제외 규칙은 `get_recent_chat_turns`와 같다 (요약 배치용, `sources`는 비어 있다) |
 | `save_daily_summary(user_id, patient_id, day, summary, model)` | 사용자·환자·날짜당 한 행, 다시 저장하면 덮어씀 |
 | `delete_old_chat_messages(days=7)` | 7일 지난 원문 삭제, 지운 행 수 반환. 요약은 남는다 |
+| `delete_user_chat_history(user_id)` | 이 사용자의 원문·하루 요약을 환자 구분 없이 모두 삭제 (트랜잭션 하나). `(원문 행 수, 요약 행 수)` 반환. 챗봇 비교평가(`scripts/run_chat_eval.py`)가 질문마다 이전 대화를 비우는 데 쓴다 (2026-12-05) |
 
 > 이전 대화 출처 연결 대기: `ChatTurn.sources`는 채워지지만, Agent 계약 `CompletedChatTurn`(extra=forbid)에 출처 칸이 아직 없어
 > Reader(`app/api/chat_history.py`)는 넘기지 않는다. 칸이 생기면 Reader에 `sources=t.sources` 한 줄을 더한다.
@@ -172,6 +173,7 @@ DB 오류는 전파하며 인증 계층에서 503으로 변환한다. 오류를 
 |------|------|------|
 | `get_feed_context_snapshot(*, user_id, reference_time, reference_date, recent_period_start, recent_period_end)` | 전부 키워드 전용. `reference_time`/`recent_period_*`는 **tz-aware** `datetime`, `reference_date`는 `date` | `FeedReadSnapshot` |
 | `save_care_log(user_id, log_type, content=None, mood_tag=None, patient_id=None, logged_at=None)` | `log_type`: `patient_care` / `caregiver_selfcare`(필수), `patient_id`: 선택(그 간병인의 환자여야 함), `logged_at`: `None`이면 DB `now()` | 저장된 `care_logs` id (`UUID`) |
+| `delete_care_logs(user_id, patient_id, log_type)` | 세 값이 모두 맞는 `care_logs`만 삭제 (다른 간병인·환자·종류는 남는다). 챗봇 비교평가 `--reset-care-logs`용 (2026-12-05) | 지운 건수 (`int`) |
 | `save_profile_summary(user_id, period_start, period_end, summary=None, updated_tags=None)` | 월간 요약 1건. 같은 `(user_id, period_start, period_end)`면 **갱신(upsert)** | `profile_summaries` id (`UUID`) |
 | `save_feed_batch(user_id, items: list[FeedItemIn])` | AI 피드 한 묶음 (`paper_id, personal_reason?, category?, relevance_score?`). 목록 순서대로 `rank` 1부터. **트랜잭션 하나** — 없는 사용자·논문이 있으면 `ValueError`, 아무것도 저장 안 됨. 빈 목록도 `ValueError` | `SavedFeedBatch(batch_id, generated_at)` |
 | `get_latest_feed_batch(user_id, *, max_age: timedelta, reference_time)` | `reference_time`은 **tz-aware**. `created_at > reference_time - max_age`인 가장 최근 묶음 | `FeedBatch(batch_id, generated_at, items)` — items는 `rank` 순, 항목마다 `personal_reason, category, relevance_score, is_saved, paper: PaperDetailResponse`. 없으면 `None` |

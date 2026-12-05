@@ -546,3 +546,43 @@ sudo ss -ltnp | grep ':443 '             # sshd
 - 인증서 갱신은 80번의 `/.well-known/acme-challenge/`로 확인받는다. **보안 그룹에서 80을 닫으면 갱신이 실패한다** (90일 인증서, 만료 30일 전부터 갱신 시도).
 - 호스트 nginx 설정(`deploy/host-nginx/`)을 고쳤으면 다시 복사 → `sudo nginx -t && sudo systemctl reload nginx` (reload는 연결된 SSH를 끊지 않는다).
 - HSTS 헤더는 아직 넣지 않았다 (한 번 걸면 되돌리기 어렵다). HTTPS가 안정되면 `nginx.https.conf`에 추가를 검토한다.
+
+## 12. 챗봇 비교평가 답변 수집 (dev-seed-4)
+
+평가표 '챗봇_비교평가_질문세트_채점표.xlsx'의 질문 40개를 마인드 케어에 **범용 LLM과 같은 조건**(질문마다 새 대화)으로 묻고
+답변을 CSV로 받는다. 스크립트는 `backend/scripts/run_chat_eval.py`, 평가 자료는 엑셀에서 옮긴
+`backend/eval/chat_compare/questions.csv`(질문 40개)·`care_logs.csv`(돌봄 기록 10건)다. 엑셀 파일은 레포에 올리지 않는다.
+
+- 대상은 `dev-seed-4@example.com`(어머니=경도, 아버지=중증)뿐이고 `APP_ENV`가 `development`/`test`일 때만 돈다.
+- 실행하면 먼저 환자 정보가 평가표와 같은지 출력만 한다 (어머니: 리바스티그민 패치 9.5mg/24h·K-MMSE 23·CDR 1 /
+  아버지: 메만틴 20mg·CDR 3·GDS 6). **다르면 고치지 않는다** — 앱 '내 정보'에서 맞춘 뒤 다시 돌린다.
+- `--reset-care-logs`: 두 환자의 돌봄 기록(`patient_care`) 건수를 보여 주고 **모두 지운 뒤** 평가용 10건을 오늘 기준 '며칠 전'으로 넣는다.
+- 질문마다 이 계정의 대화 원문·하루 요약을 지우고 실제 경로(`/auth/login` → `POST /chat/{user_id}`)로 묻는다. 끝나면 다시 지운다.
+- 결과(stdout): `ID, 시스템, 답변, 응답 시간(초)` CSV. 답변 끝에 출처가 `[근거] 제목 (PMID 번호)` 줄로 붙는다 (가이드라인은 기관명).
+  503이면 한 번 다시 묻고, 그래도 실패면 답변 칸이 `오류`다. 진행 로그는 stderr(화면)로 나온다.
+- 질문 40개는 팀 OpenAI 크레딧을 쓴다 (질문당 최대 약 80초 + 3초 쉼). 돌리기 전에 팀에 공유한다.
+
+```bash
+cd ~/mind-care
+git pull
+$DC up -d --build backend        # 스크립트·CSV가 이미지에 들어가야 한다
+tmux new -s eval                 # SSH가 끊겨도 계속 돌게 (다시 붙기: tmux attach -t eval)
+
+# 1) 사전 확인 + 할 일만 출력 (DB를 바꾸지 않고 로그인·질문도 하지 않는다)
+$DC exec -T backend python -m scripts.run_chat_eval --reset-care-logs --dry-run
+
+# 2) 실제 수집. 비밀번호는 숨김 입력으로 받아 stdin으로 넘긴다 (화면·명령 기록에 남지 않게)
+read -rsp 'dev-seed-4 비밀번호: ' PW; echo
+printf '%s\n' "$PW" | $DC exec -T backend python -m scripts.run_chat_eval --reset-care-logs > ~/mindcare_answers.csv
+unset PW
+#    일부만: ... python -m scripts.run_chat_eval --only G01,P01 > ~/mindcare_part.csv  (--reset-care-logs는 한 번만 하면 된다)
+
+# 3) 끝나면 데모 돌봄 기록으로 되돌리기 (평가용 기록은 데모 기록과 같은 표시라 함께 지워진다)
+$DC exec -T backend python -m scripts.seed_demo_care_logs
+```
+
+- `-T`를 빼면 stderr 진행 로그까지 파일에 섞인다. 반드시 `-T`로 실행한다.
+- 결과 파일은 엑셀에서 바로 열린다 (UTF-8 BOM). 내 PC로 받기:
+  `scp -P 443 -i C:\Users\PJH\.ssh\mindcare-ec2.pem ubuntu@<서버주소>:~/mindcare_answers.csv .`
+- 앱에서 직접 넣었던 테스트 돌봄 기록은 `--reset-care-logs`로 지우면 3)으로 돌아오지 않는다 (데모 기록만 다시 생긴다).
+- 로그인은 실행당 한 번이다. 토큰이 만료돼 401이 나면 그때 한 번 더 로그인한다 (로그인 제한 분당 10회에 걸리지 않는다).

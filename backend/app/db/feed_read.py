@@ -635,6 +635,21 @@ def save_care_log(
     return log_id
 
 
+def delete_care_logs(user_id: UUID, patient_id: UUID, log_type: str) -> int:
+    """이 간병인·환자의 log_type 돌봄 기록을 모두 지우고 지운 건수를 돌려준다.
+
+    챗봇 비교평가(scripts/run_chat_eval.py --reset-care-logs)가 평가용 기록으로 바꾸기 전에 쓴다.
+    user_id·patient_id가 둘 다 맞는 기록만 지운다 (다른 간병인·다른 환자·다른 종류는 남는다).
+    """
+    with get_connection() as conn:
+        deleted = conn.execute(
+            "DELETE FROM care_logs WHERE user_id = %s AND patient_id = %s AND log_type = %s",
+            (user_id, patient_id, log_type),
+        ).rowcount
+    logger.info("delete_care_logs: user_id=%s patient_id=%s %s건 삭제", user_id, patient_id, deleted)
+    return deleted
+
+
 # (user_id, period_start, period_end) UNIQUE 인덱스가 ON CONFLICT 대상이다 → 006 마이그레이션.
 _SAVE_PROFILE_SUMMARY = """
     INSERT INTO profile_summaries (user_id, period_start, period_end, summary, updated_tags)

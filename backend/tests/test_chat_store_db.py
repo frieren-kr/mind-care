@@ -300,6 +300,16 @@ class ChatStoreDbTests(unittest.TestCase):
         self.assertEqual([t.question for t in turns], ["q"])
         self.assertEqual([s.summary for s in summaries], ["어제"])
 
+    def test_delete_user_chat_history_only_this_user(self):
+        other = self.conn.execute("INSERT INTO users (name, email) VALUES ('o', %s) RETURNING id",
+                                  (f"chat-{uuid4().hex}@example.com",)).fetchone()[0]
+        for user, patient in ((self.user, None), (self.user, self.patient), (other, None)):
+            chat_store.save_chat_turn(user, patient, "q", "a", [])
+            chat_store.save_daily_summary(user, patient, DAY, "요약", "m")
+        self.assertEqual(chat_store.delete_user_chat_history(self.user), (4, 2))
+        self.assertEqual(self.conn.execute("SELECT DISTINCT user_id FROM chat_messages").fetchall(), [(other,)])
+        self.assertEqual(self.conn.execute("SELECT DISTINCT user_id FROM chat_daily_summaries").fetchall(), [(other,)])
+
     def test_user_delete_cascades(self):
         chat_store.save_chat_turn(self.user, None, "q", "a", [])
         chat_store.save_daily_summary(self.user, None, DAY, "요약", "m")

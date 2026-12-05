@@ -19,6 +19,7 @@ from app.db.feed_read import (
     FeedPatientLimitExceeded,
     FeedReadError,
     FeedUserNotFound,
+    delete_care_logs,
     get_feed_context_snapshot,
     save_care_log,
     save_profile_summary,
@@ -454,6 +455,20 @@ class MedicalVisitTests(FeedReadTestBase):
 
 
 class CareLogTests(FeedReadTestBase):
+    def test_delete_care_logs_only_that_patient_and_type(self):
+        """평가용 초기화(delete_care_logs)는 이 간병인·이 환자·이 종류만 지운다."""
+        when = REFERENCE_TIME - timedelta(days=1)
+        target, other = self._add_patient(), self._add_patient()
+        for patient, log_type in ((target, "patient_care"), (target, "patient_care"),
+                                  (target, "caregiver_selfcare"), (other, "patient_care")):
+            save_care_log(user_id=self.user_id, log_type=log_type, content="기록",
+                          patient_id=patient, logged_at=when)
+        self.assertEqual(delete_care_logs(self.user_id, target, "patient_care"), 2)
+        with get_connection() as conn:
+            left = conn.execute("SELECT patient_id, log_type FROM care_logs WHERE user_id = %s",
+                                (self.user_id,)).fetchall()
+        self.assertEqual(sorted(left), sorted([(target, "caregiver_selfcare"), (other, "patient_care")]))
+
     def test_unlinked_logs_are_included(self):
         """patient_id가 NULL인 기록(간병인 본인)은 그대로 담긴다."""
         save_care_log(user_id=self.user_id, log_type="caregiver_selfcare",

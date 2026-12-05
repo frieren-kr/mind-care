@@ -275,6 +275,18 @@ def save_daily_summary(user_id: UUID, patient_id: Optional[UUID], day: date, sum
         )
 
 
+def delete_user_chat_history(user_id: UUID) -> tuple[int, int]:
+    """이 사용자의 대화 원문과 하루 요약을 환자 구분 없이 모두 지운다 (트랜잭션 하나).
+
+    (지운 chat_messages 행 수, 지운 chat_daily_summaries 행 수)를 돌려준다.
+    챗봇 비교평가(scripts/run_chat_eval.py)가 질문마다 이전 대화 기억을 비우는 데 쓴다.
+    """
+    with get_connection() as conn:
+        messages = conn.execute("DELETE FROM chat_messages WHERE user_id = %s", (user_id,)).rowcount
+        summaries = conn.execute("DELETE FROM chat_daily_summaries WHERE user_id = %s", (user_id,)).rowcount
+    return messages, summaries
+
+
 def delete_old_chat_messages(days: int = RETENTION_DAYS) -> int:
     """days일보다 오래된 대화 원문을 지우고 지운 행 수를 돌려준다. 요약(chat_daily_summaries)은 남는다."""
     if days < 1:
