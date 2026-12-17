@@ -580,3 +580,32 @@ $DC exec -T backend python -m scripts.seed_demo_care_logs
   `scp -P 443 -i C:\Users\PJH\.ssh\mindcare-ec2.pem ubuntu@<서버주소>:~/mindcare_answers.csv .`
 - 앱에서 직접 넣었던 테스트 돌봄 기록은 `--reset-care-logs`로 지우면 3)으로 돌아오지 않는다 (데모 기록만 다시 생긴다).
 - 로그인은 실행당 한 번이다. 토큰이 만료돼 401이 나면 그때 한 번 더 로그인한다 (로그인 제한 분당 10회에 걸리지 않는다).
+
+### 12-1. 비교 대상 '일반 답변' 수집 (같은 바탕 모델에 질문만)
+
+평가표의 비교 대상(엑셀 표기 ChatGPT) 답변을 받는다. 스크립트는 `backend/scripts/run_baseline_eval.py`.
+마인드 케어와 **같은 모델·키·API**를 쓰되 시스템 프롬프트·도구·검색·대화 이력 없이 질문마다 새 요청 하나만 보낸다.
+
+- 모델·호출은 챗봇 코드 그대로다: `chat_model()`(`OPENAI_AGENT_MODEL` → 없으면 `OPENAI_SUMMARY_MODEL`), `OPENAI_API_KEY`,
+  챗봇의 `OpenAIClient`(Responses API, `store=False`, 추론 설정은 챗봇처럼 보내지 않음), 호출당 30초·SDK 재시도 0.
+- `questions.csv`의 `환자 정보 붙여넣기`가 `O`인 질문(15개)은 `patient_info_mother.txt`/`patient_info_father.txt`
+  (엑셀 '평가준비' ③) 뒤에 질문을 붙여 보낸다. `X`면 질문만.
+- 실패하면 한 번 다시 묻고, 그래도 실패면 답변 칸이 `오류`. 질문 사이 1초. 결과 CSV 형식은 `mindcare_answers.csv`와 같다.
+- **DB를 읽지도 쓰지도 않는다.** 로그인·평가 계정·돌봄 기록 준비가 필요 없고 `APP_ENV`와 상관없이 돈다.
+- 질문 40개(환자 정보가 붙은 15개 포함)가 팀 OpenAI 크레딧을 쓴다. 돌리기 전에 팀에 공유한다.
+
+```bash
+cd ~/mind-care
+git pull
+$DC up -d --build backend        # 스크립트·평가 자료가 이미지에 들어가야 한다
+
+# 1) 보낼 글만 출력 (API를 부르지 않는다)
+$DC exec -T backend python -m scripts.run_baseline_eval --dry-run | less
+
+# 2) 실제 수집 (몇 분)
+$DC exec -T backend python -m scripts.run_baseline_eval > ~/baseline_answers.csv
+#    일부만: ... python -m scripts.run_baseline_eval --only G01,P01 > ~/baseline_part.csv
+```
+
+- 여기서도 `-T`로 실행해야 진행 로그(stderr)가 파일에 섞이지 않는다.
+- 내 PC로 받기: `scp -P 443 -i C:\Users\PJH\.ssh\mindcare-ec2.pem ubuntu@<서버주소>:~/baseline_answers.csv .`
