@@ -1,50 +1,143 @@
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
+import { SymbolView } from 'expo-symbols';
+import { useCallback, useRef } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { currentUserId, getRecommendations, getUserProfile } from '@/api';
+import { PaperCard } from '@/components/paper-card';
+import { SkeletonPaperCard } from '@/components/skeleton';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Screen } from '@/components/ui';
-import { mockDashboard } from '@/mocks/user';
+import { TodayCare } from '@/components/today-care';
+import { ErrorView, Screen, SectionLabel } from '@/components/ui';
+import { MinTouch, Spacing } from '@/constants/theme';
+import { useApi } from '@/hooks/use-api';
+import { useTheme } from '@/hooks/use-theme';
+import { feedCaption } from '@/utils/feed';
 
-const checkLevelLabel = { normal: '양호', caution: '주의', visit: '전문 검사 권장' } as const;
-
-export default function DashboardScreen() {
-  const d = mockDashboard;
+/**
+ * 자가점검 한 줄. 자주 하지 않아 탭에서 빼고 홈 맨 아래에 둔다.
+ * (탭에 있는 기능의 바로가기 4칸은 탭과 겹쳐서 뺐다, 11/23 주현 님)
+ */
+function SelfCheckRow() {
+  const theme = useTheme();
   return (
-    <Screen>
-      <ThemedText type="title">안녕하세요, {d.user_name}님</ThemedText>
-
-      <Card>
-        <ThemedText type="subtitle">📰 이번 주 새 연구 {d.new_papers_count}편</ThemedText>
-        <ThemedText themeColor="textSecondary">{d.top_paper.title}</ThemedText>
-        <Button label="피드 보기" onPress={() => router.navigate('/feed')} />
-      </Card>
-
-      <Card>
-        <ThemedText type="subtitle">🧠 자가점검</ThemedText>
-        {d.last_self_check ? (
-          <ThemedText themeColor="textSecondary">
-            최근 {d.last_self_check.date} · {checkLevelLabel[d.last_self_check.level]}
-            {'\n'}다음 권장일 {d.next_check_date}
-          </ThemedText>
-        ) : (
-          <ThemedText themeColor="textSecondary">아직 점검 기록이 없어요</ThemedText>
-        )}
-        <Button label="점검하기" variant="secondary" onPress={() => router.navigate('/check')} />
-      </Card>
-
-      <Card>
-        <ThemedText type="subtitle">📝 오늘의 돌봄 기록</ThemedText>
-        <ThemedText themeColor="textSecondary">
-          {d.today_log_written ? '오늘 기록을 남겼어요' : '오늘 어머니의 상태를 기록해 보세요'}
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="인지기능 자가점검, 15문항 5분"
+      onPress={() => router.push('/check')}
+      style={({ pressed }) => [
+        styles.checkRow,
+        { borderColor: theme.rule },
+        pressed && { backgroundColor: theme.backgroundSelected },
+      ]}>
+      <SymbolView name={{ ios: 'brain.head.profile', android: 'psychology', web: 'psychology' }} tintColor={theme.text} size={26} />
+      <View style={styles.flex}>
+        <ThemedText type="bold">인지기능 자가점검</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          15문항 · 5분 · 한 달에 한 번 권해요
         </ThemedText>
-        {/* 돌봄 기록 화면은 2주차 이후 구현 */}
-        <Button label="기록하기 (준비 중)" variant="secondary" disabled />
-      </Card>
+      </View>
+      <ThemedText type="bold" aria-hidden>
+        ›
+      </ThemedText>
+    </Pressable>
+  );
+}
 
-      <Card>
-        <ThemedText type="subtitle">💬 궁금한 점을 물어보세요</ThemedText>
-        <Button label="챗봇에게 묻기" variant="secondary" onPress={() => router.navigate('/chat')} />
-      </Card>
+export default function HomeScreen() {
+  const theme = useTheme();
+  const loadProfile = useCallback(() => getUserProfile(currentUserId()), []);
+  const profile = useApi(loadProfile);
+  // 피드 탭과 같은 추천. AI 결과는 서버에 저장돼 있어(기본 3일) 다시 만들지 않는다
+  const loadFeed = useCallback(() => getRecommendations(currentUserId()), []);
+  const feed = useApi(loadFeed);
+  // 자가점검 저장·진료 기록 뒤 홈으로 돌아오면 '오늘의 돌봄'을 새로 (처음 열 때는 useApi가 이미 불러온다)
+  const firstFocus = useRef(true);
+  const reloadProfile = profile.reload;
+  useFocusEffect(
+    useCallback(() => {
+      if (firstFocus.current) {
+        firstFocus.current = false;
+        return;
+      }
+      reloadProfile();
+    }, [reloadProfile]),
+  );
+
+  const reloadAll = () => {
+    profile.reload();
+    feed.reload();
+  };
+
+  const me = profile.data;
+  const top = feed.data?.items[0];
+  const count = feed.data?.items.length ?? 0;
+
+  return (
+    <Screen refreshing={(profile.loading && me !== null) || (feed.loading && feed.data !== null)} onRefresh={reloadAll}>
+      {profile.error ? <ErrorView message={profile.error.message} onRetry={() => profile.reload()} /> : null}
+
+      {/* 매일 하는 돌봄이 먼저, 그 아래 맞춤 연구 */}
+      {me ? <TodayCare patients={me.patients} /> : null}
+
+      <View style={styles.section}>
+        <SectionLabel size="large">오늘의 맞춤 연구</SectionLabel>
+        {feed.data ? (
+          <ThemedText type="small" themeColor="textSecondary">
+            {feedCaption(feed.data)}
+          </ThemedText>
+        ) : null}
+        {feed.loading && feed.data === null ? <SkeletonPaperCard /> : null}
+        {feed.error && !profile.error ? (
+          <ErrorView message={feed.error.message} onRetry={() => feed.reload()} />
+        ) : null}
+        {top ? <PaperCard item={top} /> : null}
+        {feed.data && count === 0 ? (
+          <ThemedText themeColor="textSecondary">아직 추천할 연구를 찾지 못했어요</ThemedText>
+        ) : null}
+        {count > 1 ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.navigate('/feed')}
+            style={({ pressed }) => [
+              styles.moreRow,
+              { borderColor: theme.rule },
+              pressed && { backgroundColor: theme.backgroundSelected },
+            ]}>
+            <ThemedText type="bold">추천 연구 {count}편 모두 보기</ThemedText>
+            <ThemedText type="bold" aria-hidden>
+              ›
+            </ThemedText>
+          </Pressable>
+        ) : null}
+      </View>
+
+      <SelfCheckRow />
     </Screen>
   );
 }
 
+const styles = StyleSheet.create({
+  section: {
+    gap: Spacing.two,
+  },
+  flex: {
+    flex: 1,
+  },
+  moreRow: {
+    minHeight: MinTouch,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    borderTopWidth: 1,
+    borderBottomWidth: 1,
+  },
+  checkRow: {
+    minHeight: MinTouch + Spacing.four,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    borderTopWidth: 1,
+    paddingVertical: Spacing.three,
+  },
+});

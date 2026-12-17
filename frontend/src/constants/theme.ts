@@ -6,32 +6,45 @@
 
 import '@/global.css';
 
-import { Platform } from 'react-native';
-
 import type { EvidenceLevel } from '@/types';
 
+/**
+ * "신문 지면" 테마 (11/7, 시안 A안). 옅은 미색 바탕 + 먹색 글자, 카드 대신 선으로 나눈다.
+ * 강조색(버튼·선택)은 남색 대신 먹색 — 남색 배경은 "AI 앱" 느낌이 나서 뺐다.
+ * 포인트는 적갈색(accent) 한 가지: 섹션 머리말, "우리 상황에서", 요약 번호.
+ */
 export const Colors = {
   light: {
-    text: '#1A1C1E',
-    background: '#F7F8FA',
+    text: '#1E1C18',
+    // 11/8 확정: 종이색 #F5F1E8과 흰색 #FFFFFF의 중간 (종이색은 너무 누렇고, 흰색은 차가워서)
+    background: '#FAF8F4',
+    /** 입력칸·등급 설명처럼 바탕보다 살짝 떠 보여야 하는 면 (바탕이 옅어져서 흰색으로) */
     backgroundElement: '#FFFFFF',
-    backgroundSelected: '#E3ECF7',
-    textSecondary: '#4F5560',
-    primary: '#1F5FAD',
+    backgroundSelected: '#EDE6D6',
+    textSecondary: '#5E5A52',
+    primary: '#1E1C18',
     onPrimary: '#FFFFFF',
-    border: '#D8DCE2',
-    highlight: '#FFF6DB',
+    /** 얇은 구분선 */
+    border: '#D9D2C3',
+    /** 굵은 구분선 (머리말 이중선, 탭바 위, 섹션 시작) */
+    rule: '#1E1C18',
+    /** "우리 상황에서" 블록 바탕 */
+    highlight: '#EDE6D6',
+    accent: '#A4471C',
   },
   dark: {
-    text: '#F1F3F5',
-    background: '#121416',
-    backgroundElement: '#1E2124',
-    backgroundSelected: '#22344A',
-    textSecondary: '#B4BAC2',
-    primary: '#7DB2F0',
-    onPrimary: '#0B1F36',
-    border: '#353A40',
-    highlight: '#3A3220',
+    text: '#EDE8DE',
+    background: '#171614',
+    backgroundElement: '#211F1C',
+    backgroundSelected: '#2C2822',
+    textSecondary: '#B5AE9F',
+    primary: '#EDE8DE',
+    onPrimary: '#171614',
+    border: '#3A362F',
+    rule: '#EDE8DE',
+    /** 바탕(#171614)과 너무 가까워 약 챙긴 날·질문 대상 버튼이 안 보여서 밝힘 (11/30 주현 님) */
+    highlight: '#3D3428',
+    accent: '#E39A6E',
   },
 } as const;
 
@@ -52,32 +65,9 @@ export const FontSize = {
   body: 18,
   subtitle: 21,
   title: 26,
+  /** 명조 기사 제목. 명조는 같은 크기에서 고딕보다 작아 보여 한 단계 키운다 */
+  headline: 23,
 } as const;
-
-export const Fonts = Platform.select({
-  ios: {
-    /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
-    /** iOS `UIFontDescriptorSystemDesignSerif` */
-    serif: 'ui-serif',
-    /** iOS `UIFontDescriptorSystemDesignRounded` */
-    rounded: 'ui-rounded',
-    /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
-  },
-  default: {
-    sans: 'normal',
-    serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
-  },
-  web: {
-    sans: 'var(--font-display)',
-    serif: 'var(--font-serif)',
-    rounded: 'var(--font-rounded)',
-    mono: 'var(--font-mono)',
-  },
-});
 
 export const Spacing = {
   half: 2,
@@ -89,10 +79,28 @@ export const Spacing = {
   six: 64,
 } as const;
 
+/**
+ * 모서리. "AI 앱처럼 전부 둥글지 않게" (10/26 주현 님 의견): 카드·버튼·입력창은 거의 각지게 두고,
+ * 포인트(근거 배지·선택 칩)와 챗봇 말풍선만 둥글게 한다.
+ */
 export const Radius = {
-  card: 16,
+  card: 2,
+  bubble: 18,
   pill: 999,
 } as const;
+
+/**
+ * 앱 글꼴 Pretendard (assets/fonts, SIL OFL 1.1). 굵기마다 파일이 달라서 fontWeight 대신 이름으로 고른다.
+ * serif = 나눔명조 Bold (SIL OFL 1.1) — 논문 제목·머리말 같은 '기사 제목'에만 쓴다. 본문은 Pretendard.
+ */
+export const FontFamily = {
+  regular: 'Pretendard-Regular',
+  semibold: 'Pretendard-SemiBold',
+  bold: 'Pretendard-Bold',
+  serif: 'NanumMyeongjo-Bold',
+} as const;
+
+// 글꼴 파일은 constants/font-assets.ts (앱) / font-assets.web.ts (웹, 줄인 woff2)
 
 /** 버튼·탭 등 터치 영역 최소 높이 */
 export const MinTouch = 48;

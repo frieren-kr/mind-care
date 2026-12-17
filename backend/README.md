@@ -49,7 +49,7 @@ docker compose down -v        # 데이터까지 삭제 → 다음 기동 때 001
 ```
 
 마이그레이션은 **볼륨이 비어 있을 때만** 실행됩니다. 이미 DB를 쓰고 있었다면 새 마이그레이션
-(`002`, `003`)은 자동 반영되지 않으니 루트 [`README.md`](../README.md)의 직접 적용 안내를 따르세요.
+(`002`~`008`)은 자동 반영되지 않으니 루트 [`README.md`](../README.md)의 직접 적용 안내를 따르세요.
 스키마를 처음부터 다시 만들려면 `docker compose down -v`로 데이터를 지우고 올립니다.
 
 ### 문제가 생기면
@@ -76,6 +76,14 @@ python -m app.collectors.pubmed --days-back 7 --max-results 20             # 수
 ```bash
 uvicorn main:app --reload     # http://127.0.0.1:8000, 문서: /docs
 ```
+
+## 로그인 기능 테스트
+
+- [AUTH_CHECK.md](AUTH_CHECK.md): 인증 테이블·테스트 계정·서명 키 준비, Swagger 및 터미널 점검, 자동 테스트 실행 방법.
+- [AUTH_TEST_REPORT.md](AUTH_TEST_REPORT.md): 테스트 재현 방법, 만료 시간 설정, 자동 테스트와 실제 서버 점검 결과.
+
+서버와 테스트 계정 준비 후 `python -m scripts.check_auth --base-url http://127.0.0.1:8000`으로 점검한다.
+개인화 API에는 로그인 토큰이 필요하며, 기본 15분 후에는 다시 로그인한다.
 
 ## 구조
 
