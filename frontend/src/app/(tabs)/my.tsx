@@ -435,7 +435,7 @@ export default function MyScreen() {
 
           <View style={styles.headerRow}>
             <ThemedText type="subtitle" style={styles.flex}>
-              돌보는 분 ({profile.patients.length}명)
+              피간병인 ({profile.patients.length}명)
             </ThemedText>
             <Button
               label="+ 추가"

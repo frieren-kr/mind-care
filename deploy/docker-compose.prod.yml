@@ -19,7 +19,7 @@ services:
       - "127.0.0.1:5432:5432"  # 서버 안에서만 (외부에서 DB에 직접 붙지 못하게)
     volumes:
       - pgdata:/var/lib/postgresql/data
-      # 최초 기동(볼륨이 비어 있을 때)에만 001~008이 파일명 순서대로 실행된다.
+      # 최초 기동(볼륨이 비어 있을 때)에만 001~013이 파일명 순서대로 실행된다.
       - ../backend/app/db/migrations:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U mindcare -d mindcare"]
@@ -56,8 +56,6 @@ services:
       dockerfile: ../deploy/web.Dockerfile
       args:
         EXPO_PUBLIC_API_BASE_URL: ${EXPO_PUBLIC_API_BASE_URL:-/api}
-        # 비어 있으면 web.Dockerfile에서 빌드가 멈춘다 (backend/.env에 넣는다). 없어도 compose 명령 자체는 멈추지 않는다
-        EXPO_PUBLIC_DEV_USER_ID: ${EXPO_PUBLIC_DEV_USER_ID:-}
     image: mindcare-web
     restart: unless-stopped
     ports:

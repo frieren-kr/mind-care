@@ -1,7 +1,7 @@
 {
   "name": "마인드 케어",
   "short_name": "마인드 케어",
-  "description": "돌보는 분에게 맞춘 최신 치매 연구와 돌봄 기록",
+  "description": "피간병인에게 맞춘 최신 치매 연구와 돌봄 기록",
   "lang": "ko",
   "start_url": "/",
   "scope": "/",

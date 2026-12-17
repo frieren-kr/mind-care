@@ -183,7 +183,7 @@ export default function PatientFormScreen() {
   // 수정할 때 기존 정보를 채우려고 불러온다 (추가는 기다리지 않고 빈 칸으로 시작)
   const profile = useApi(loadProfile);
   const existing = id ? profile.data?.patients.find(({ patient }) => patient.id === id)?.patient : undefined;
-  const title = id ? '정보 수정' : '돌보는 분 추가';
+  const title = id ? '정보 수정' : '피간병인 추가';
 
   if (id && !existing) {
     return (

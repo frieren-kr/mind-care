@@ -281,7 +281,7 @@ export default function CareLogScreen() {
       {profile.loading && profile.data === null ? <LoadingView /> : null}
       {profile.error ? <ErrorView message={profile.error.message} onRetry={() => profile.reload()} /> : null}
       {profile.data && patients.length === 0 ? (
-        <ThemedText themeColor="textSecondary">내 정보에서 돌보는 분을 먼저 추가해 주세요.</ThemedText>
+        <ThemedText themeColor="textSecondary">내 정보에서 피간병인을 먼저 추가해 주세요.</ThemedText>
       ) : null}
 
       {patients.length > 1 ? (

@@ -215,7 +215,7 @@ export function TodayCare({ patients }: { patients: PatientContext[] }) {
     <View style={styles.section}>
       <SectionLabel size="large">오늘의 돌봄</SectionLabel>
       {patients.length === 0 ? (
-        <ThemedText themeColor="textSecondary">내 정보에서 돌보는 분을 추가하면 오늘 할 일을 알려 드려요.</ThemedText>
+        <ThemedText themeColor="textSecondary">내 정보에서 피간병인을 추가하면 오늘 할 일을 알려 드려요.</ThemedText>
       ) : null}
       {patients.length > 1 ? (
         <View style={styles.chips}>

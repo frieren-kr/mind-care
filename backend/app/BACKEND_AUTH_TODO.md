@@ -1,7 +1,9 @@
 # 백엔드 로그인 구현 계획 및 ToDo
 
+> 계획·작업 기록 문서이며, 현재 구현은 [docs/api.md](../../docs/api.md) 기준이다.
+
 - 작성일: 2026-10-31
-- 대상: `/data/mind-care/backend`
+- 대상: 저장소의 `backend/`
 - 상태: **전체 인증 로드맵**. 2026-11-02 최소 로그인 범위를 먼저 구현했다. 아래 기존 체크박스는 전체 범위의 계획이다.
 - 기본안: 이메일·비밀번호 로그인, 짧은 수명의 JWT 액세스 토큰, 서버에서 관리하는 갱신 토큰.
 - 이 문서는 백엔드 구현 범위와 프론트에 전달할 API 계약만 다룬다. 프론트 화면·상태 관리 구현은 제외한다.
@@ -85,7 +87,7 @@
 
 ### 4.1 파일 및 계층 구성 제안
 
-아래 경로는 `/data/mind-care/backend` 기준이다.
+아래 경로는 저장소의 `backend/` 기준이다.
 
 | 파일 | 역할 |
 |---|---|
@@ -291,7 +293,7 @@
 아래 신규 테스트 모듈은 **아직 존재하지 않으며 구현 후 사용할 명령**이다. 개발용 실제 계정·운영 DB에 대해 실행하지 않는다.
 
 ```bash
-cd /data/mind-care/backend
+cd backend   # 저장소 루트에서
 
 # 신규 오프라인 테스트: 실제 DB·LLM 접근을 차단한 상태
 PRELOAD_EMBEDDING_MODEL=0 python -m unittest \
@@ -327,9 +329,9 @@ PRELOAD_EMBEDDING_MODEL=0 python -m unittest \
 ## 8. 구현 참고
 
 - [FastAPI: 비밀번호 해시와 JWT 인증](https://fastapi.tiangolo.com/tutorial/security/oauth2-jwt/)
-- 저장소 규칙: `/data/mind-care/AGENTS.md`
-- API 계약: `/data/mind-care/docs/api.md`
-- 사용자 도메인 계약: `/data/mind-care/docs/users.md`
-- DB 계약: `/data/mind-care/docs/db.md`
+- 저장소 규칙: `AGENTS.md`
+- API 계약: `docs/api.md`
+- 사용자 도메인 계약: `docs/users.md`
+- DB 계약: `docs/db.md`
 
 공식 문서 예제의 메모리 사용자 저장소나 단순 JWT 흐름을 그대로 서비스에 적용하지 않고, 이 계획의 PostgreSQL 트랜잭션·세션 폐기·소유 관계 검사와 결합한다. 실제 구현 시 추가 라이브러리 버전은 프로젝트 환경에서 확인한다.

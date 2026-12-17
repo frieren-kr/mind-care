@@ -10,7 +10,7 @@
 설정·Swagger·프론트 계약·자동 테스트는 [`backend/AUTH_CHECK.md`](../backend/AUTH_CHECK.md) 참고.
 회원가입은 `POST /auth/signup` (12/4, 명석희). 갱신 토큰 API는 아직 없어 기본 최대 15분 후 재로그인한다.
 
-**프론트 연결 상태 (2026-10-24)**: 피드(/recommendations), 논문 상세(/papers/{paper_id}), 내 정보(/feed/{user_id}), 피드 갱신 주기(PATCH /users/{user_id}/feed-settings) API 연결 완료. 검색 모드 기준으로 응답 형식 확인, AI 모드 화면(personal_reason·category)은 AI 연결 후 확인 예정.
+**프론트 연결 상태 (2026-12-17)**: 로그인·회원가입·내 정보·로그아웃(/auth/*), 피드(/recommendations), 논문 상세(/papers/{paper_id}), 내 정보(/feed/{user_id}), 피드 갱신 주기(PATCH …/feed-settings), 피간병인 추가·수정(…/patients), 돌봄 기록 조회·추가(…/care-logs), 자가점검 저장(…/assessments), 약·진료 추가·수정(…/medications, …/visits, …/visits/pending, …/visits/{id}/skip), 챗봇 질문·지난 대화(/chat/{user_id}, /chat/{user_id}/history) 연결 완료. 앱이 부르지 않는 API: `GET /papers`(목록), `/feed_user`, `/feed_patient`, `GET …/feed-settings`. 이름 수정(`PATCH /users/{user_id}`)은 백엔드 API가 없어 앱에서 숨겨 두었다 (`frontend/src/constants/features.ts`의 `editName`).
 개발 환경(`APP_ENV=development`)에서만 `backend/main.py`가 CORS를 허용한다 (출처 `http://localhost:8081`·`http://127.0.0.1:8081`, 웹 화면 테스트용).
 
 ## API 주소 목록

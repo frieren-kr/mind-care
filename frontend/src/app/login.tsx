@@ -70,7 +70,7 @@ export default function LoginScreen() {
             마인드 케어
           </ThemedText>
           <DoubleRule />
-          <ThemedText themeColor="textSecondary">돌보는 분에게 맞춘 최신 치매 연구를 전해 드려요.</ThemedText>
+          <ThemedText themeColor="textSecondary">피간병인에게 맞춘 최신 치매 연구를 전해 드려요.</ThemedText>
         </View>
 
         <SectionLabel>로그인</SectionLabel>

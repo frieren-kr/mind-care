@@ -9,10 +9,7 @@ RUN npm install --no-audit --no-fund
 COPY . .
 # EXPO_PUBLIC_* 는 빌드할 때 번들에 박힌다 (실행 중에 바꿀 수 없음 → 바꾸면 다시 빌드)
 ARG EXPO_PUBLIC_API_BASE_URL=/api
-ARG EXPO_PUBLIC_DEV_USER_ID
-RUN test -n "$EXPO_PUBLIC_DEV_USER_ID" || { echo "EXPO_PUBLIC_DEV_USER_ID 빌드 인자가 필요합니다 (backend/.env에 넣는다)"; exit 1; }
-ENV EXPO_PUBLIC_API_BASE_URL=$EXPO_PUBLIC_API_BASE_URL \
-    EXPO_PUBLIC_DEV_USER_ID=$EXPO_PUBLIC_DEV_USER_ID
+ENV EXPO_PUBLIC_API_BASE_URL=$EXPO_PUBLIC_API_BASE_URL
 # app.json web.output = "static" → dist/ 에 경로별 .html이 나온다
 RUN npx expo export --platform web
 # nginx gzip_static용 .gz를 미리 만든다 (글꼴 ttf·otf도 30~60% 줄어든다). png는 이미 압축돼 있어 뺀다

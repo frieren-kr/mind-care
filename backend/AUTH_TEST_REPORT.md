@@ -1,5 +1,7 @@
 # 로그인 기능 테스트 방법 및 결과
 
+> 계획·작업 기록 문서이며, 현재 구현은 [docs/api.md](../docs/api.md) 기준이다.
+
 ## 1. 테스트 재현 방법
 
 ### 1-1. 개발 환경과 DB 준비
@@ -140,7 +142,7 @@ DB 테스트는 격리 스키마에서 수행하고 롤백하므로 서비스 DB
 서버 자체에서 아래 명령을 실행한 사용자 제공 로그를 기준으로 한다.
 
 ```bash
-cd /data/mind-care/backend
+cd backend   # 저장소 루트에서
 python -m scripts.check_auth --base-url http://127.0.0.1:8000
 ```
 

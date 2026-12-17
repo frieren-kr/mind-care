@@ -55,7 +55,6 @@ nano backend/.env
 - `OPENAI_API_KEY`, `GEMINI_API_KEY` — 챗봇 등
 - `EMBEDDING_MODEL`, `EMBEDDING_DIM`, `PRELOAD_EMBEDDING_MODEL` — 로컬과 같게
 - `CELERY_BROKER_URL`, `CELERY_RESULT_BACKEND`, `APP_ENV`
-- `EXPO_PUBLIC_DEV_USER_ID` — 웹 빌드용 시연 사용자 id. 처음엔 비워 두고 8-2에서 채운다 (비어 있으면 web 빌드만 실패)
 
 ## 3. 실행
 
@@ -193,23 +192,18 @@ free -h                                                       # 배치 중 메�
 - **탄력적 IP(Elastic IP)**를 할당해 인스턴스에 연결한다. 안 하면 인스턴스를 껐다 켤 때마다 IP가 바뀐다.
 - 보안 그룹 인바운드에 **HTTP 80 (0.0.0.0/0)**을 추가한다. 5432·8000은 열지 않는다 (SSH 22는 기존대로).
 
-### 8-2. 기본 인증 파일과 시연 사용자 id (서버에서, 레포에 올리지 않음)
+### 8-2. 기본 인증 파일 (서버에서, 레포에 올리지 않음)
 
 ```bash
 cd ~/mind-care
 # 기본 인증 아이디·비밀번호 (bcrypt). 실제 값은 단톡으로만 공유한다
 docker run --rm httpd:2.4-alpine htpasswd -nbB 아이디 비밀번호 > deploy/htpasswd
 chmod 644 deploy/htpasswd    # nginx(컨테이너 안 다른 사용자)가 읽을 수 있게. 내용은 해시라 원문 비밀번호는 없다
-
-# 웹 빌드 인자: 시연에 쓸 사용자 id (users.id). 로그인 기능 전까지 웹 전체가 이 사용자로 동작한다
-$DC exec backend python -m scripts.list_users     # id 확인 (backend가 떠 있어야 함)
-nano backend/.env                                  # EXPO_PUBLIC_DEV_USER_ID=여기에-id 한 줄 추가
 ```
 
 - `deploy/htpasswd`는 `.gitignore`에 있어 레포에 올라가지 않는다.
 - `deploy/htpasswd`가 **없는 채로 띄우면** docker가 그 이름으로 빈 폴더를 만들어 nginx가 뜨지 않는다.
   그랬다면 `rmdir deploy/htpasswd` 후 위 명령으로 다시 만든다.
-- `EXPO_PUBLIC_DEV_USER_ID`가 비어 있으면 web 빌드가 일부러 실패한다.
 - `EXPO_PUBLIC_API_BASE_URL`은 기본값 `/api`(같은 주소)라 넣지 않는다.
 
 ### 8-3. 빌드·실행
@@ -228,7 +222,7 @@ curl -s -o /dev/null -w "%{http_code}
 ### 8-4. 업데이트 반영
 
 - **프론트 코드가 바뀌었을 때**: `git pull` → `$DC up -d --build web`.
-  `EXPO_PUBLIC_*` 값은 **빌드할 때 번들에 박히므로**, `backend/.env`의 `EXPO_PUBLIC_DEV_USER_ID`를 바꿨을 때도 다시 빌드해야 한다.
+  `EXPO_PUBLIC_*` 값(`EXPO_PUBLIC_API_BASE_URL`)은 **빌드할 때 번들에 박히므로**, 바꿨을 때도 다시 빌드해야 한다.
 - **`deploy/nginx*.conf`·`nginx-app.inc`만 바뀌었을 때**: 볼륨으로 붙어 있어 빌드 없이 `$DC restart web`.
   (`backend/.env`의 `WEB_NGINX_CONF`를 바꿨을 때는 붙이는 파일이 바뀌므로 `$DC up -d web` → 11번)
 - **비밀번호 변경**: `htpasswd` 파일을 다시 만들고 `$DC restart web`.
@@ -297,7 +291,7 @@ free -h                                 # 임베딩 중 메모리·스왑
 
 ## 10. 로그인(JWT) 서버 반영
 
-**로그인 화면이 붙은 프론트와 같이 올린다.** 백엔드만 먼저 올리면 지금 웹(토큰 없이 `EXPO_PUBLIC_DEV_USER_ID`로 동작)의
+**로그인 화면이 붙은 프론트와 같이 올린다.** 백엔드만 먼저 올리면 당시 웹(토큰 없이 `EXPO_PUBLIC_DEV_USER_ID`로 동작, 12월에 제거)의
 홈·피드·내 정보·챗봇이 모두 401이 된다. API 동작·프론트 계약은 [`backend/AUTH_CHECK.md`](../backend/AUTH_CHECK.md).
 
 이번에 바뀌는 배포 설정:

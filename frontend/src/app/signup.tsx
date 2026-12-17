@@ -74,7 +74,7 @@ export default function SignupScreen() {
       <Screen>
         <ThemedText type="title">계정 만들기</ThemedText>
         <ThemedText themeColor="textSecondary">
-          가입한 뒤 돌보는 분의 정보를 넣으면 그분께 맞는 연구를 골라 드려요.
+          가입한 뒤 피간병인의 정보를 넣으면 그분께 맞는 연구를 골라 드려요.
         </ThemedText>
 
         <Card>
@@ -109,7 +109,7 @@ export default function SignupScreen() {
         <Card>
           <ThemedText type="smallBold">개인정보 수집·이용 동의 (필수)</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
-            이름·이메일·휴대폰 번호와, 가입 뒤 입력하는 돌보는 분의 건강 정보(진단·증상·복약 등)를 맞춤 연구 추천과
+            이름·이메일·휴대폰 번호와, 가입 뒤 입력하는 피간병인의 건강 정보(진단·증상·복약 등)를 맞춤 연구 추천과
             챗봇 답변에만 사용해요.
           </ThemedText>
           <Chip label={agreed ? '동의했어요' : '동의합니다'} selected={agreed} onPress={() => setAgreed(!agreed)} />
